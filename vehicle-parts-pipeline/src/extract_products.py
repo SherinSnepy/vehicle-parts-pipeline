@@ -8,51 +8,21 @@ from bs4 import BeautifulSoup
 from playwright.async_api import async_playwright
 
 
-CATEGORY_URLS = [
-    "https://partsforcars.ie/oil-filters",
-    "https://partsforcars.ie/air-filters",
-    "https://partsforcars.ie/fuel-filters",
-    "https://partsforcars.ie/cabin-filters",
-    "https://partsforcars.ie/batteries-2",
-    "https://partsforcars.ie/wiper-blades",
-    "https://partsforcars.ie/headlight-bulbs",
-    "https://partsforcars.ie/spark-plugs",
-    "https://partsforcars.ie/glow-plugs",
-    "https://partsforcars.ie/transmission-filters-2",    
-    "https://partsforcars.ie/brake-pads",
-    "https://partsforcars.ie/brake-discs",
-    "https://partsforcars.ie/brake-hoses",
-    "https://partsforcars.ie/abs-sensors",
-    "https://partsforcars.ie/brake-shoes",
-    "https://partsforcars.ie/brake-cables",
-    "https://partsforcars.ie/brake-pad-fitting-kits",
-    "https://partsforcars.ie/brake-fluid-4",
-    "https://partsforcars.ie/brake-shoe-fitting-kits",
-    "https://partsforcars.ie/brake-drums",
-    "https://partsforcars.ie/brake-calipers",
-    "https://partsforcars.ie/brake-light-switches",
-    "https://partsforcars.ie/brake-master-cylinders",
-    "https://partsforcars.ie/brake-wear-sensors",
-    "https://partsforcars.ie/brake-wheel-cylinders",    
-    "https://partsforcars.ie/wing-mirrors",
-    "https://partsforcars.ie/window-regulators",
-    "https://partsforcars.ie/boot-bonnet-struts",
-    "https://partsforcars.ie/body-panels",
-    "https://partsforcars.ie/bumpers",
-    "https://partsforcars.ie/shock-absorbers",
-    "https://partsforcars.ie/control-arms-links",
-    "https://partsforcars.ie/coil-springs",
-    "https://partsforcars.ie/ball-joints",
-    "https://partsforcars.ie/mounts",
-    "https://partsforcars.ie/tie-rods",
-    "https://partsforcars.ie/bushes",
-    "https://partsforcars.ie/subframe-bushes",
-]
+def load_categories():
+    if not category_file.exists():
+        raise FileNotFoundError(
+            "Category list not found. Run discover_categories.py first."
+        )
+
+    with category_file.open("r", encoding="utf-8") as file:
+        return json.load(file)
 
 project_folder = Path(__file__).resolve().parent.parent
 output_folder = project_folder / "data" / "processed"
 output_folder.mkdir(parents=True, exist_ok=True)
 csv_file = output_folder / "partsforcars_products.csv"
+category_file = project_folder / "data" / "raw" / "category_urls.json"
+
 
 
 def clean_text(element):
@@ -130,6 +100,8 @@ def extract_prices(price_block):
 async def main():
     products = []
     seen_urls = set()
+    categories = load_categories()
+    print("Categories to process:", len(categories))
 
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(
@@ -138,7 +110,10 @@ async def main():
         )
         page = await browser.new_page()
 
-        for category_url in CATEGORY_URLS:
+        for category in categories:
+            category_url = category["category_url"]
+            category_name = category["category_name"]
+            
             try:
                 response = await page.goto(
                     category_url,
