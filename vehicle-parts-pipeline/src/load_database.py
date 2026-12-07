@@ -1,41 +1,67 @@
 import csv
 import getpass
 import os
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-# Help Windows find PostgreSQL's client library.
-postgres_bin = Path(r"C:\Program Files\PostgreSQL\18\bin")
-dll_directory = None
 
-if postgres_bin.exists():
+# Help Windows find PostgreSQL's client library.
+POSTGRES_BIN = Path(r"C:\Program Files\PostgreSQL\18\bin")
+
+if POSTGRES_BIN.exists():
     os.environ["PATH"] = (
-        str(postgres_bin) + os.pathsep + os.environ.get("PATH", "")
+        str(POSTGRES_BIN) + os.pathsep + os.environ.get("PATH", "")
     )
-    dll_directory = os.add_dll_directory(str(postgres_bin))
+    dll_directory = os.add_dll_directory(str(POSTGRES_BIN))
+else:
+    dll_directory = None
 
 import psycopg
 
 
-project_folder = Path(__file__).resolve().parent.parent
-csv_file = (
-    project_folder
+PROJECT_FOLDER = Path(__file__).resolve().parent.parent
+CSV_FILE = (
+    PROJECT_FOLDER
     / "data"
     / "processed"
     / "partsforcars_products_clean.csv"
 )
 
-if not csv_file.exists():
-    raise FileNotFoundError(f"Cleaned CSV not found: {csv_file}")
+if not CSV_FILE.exists():
+    raise FileNotFoundError(f"Cleaned CSV not found: {CSV_FILE}")
 
 
 def price_or_none(value):
+    """Convert a cleaned price to Decimal, or None when blank."""
     value = (value or "").strip()
-    return Decimal(value) if value else None
+
+    if not value:
+        return None
+
+    try:
+        return Decimal(value)
+    except InvalidOperation:
+        return None
 
 
-with csv_file.open("r", newline="", encoding="utf-8-sig") as file:
-    rows = list(csv.DictReader(file))
+def flag_or_none(value):
+    """Convert Yes/No/Unknown text to a PostgreSQL boolean or NULL."""
+    value = (value or "").strip().lower()
+
+    if value in {"yes", "true", "1"}:
+        return True
+    if value in {"no", "false", "0"}:
+        return False
+
+    return None
+
+
+with CSV_FILE.open("r", newline="", encoding="utf-8-sig") as file:
+    reader = csv.DictReader(file)
+    rows = list(reader)
+
+# Rows without a product URL cannot be identified uniquely in the database.
+rows = [row for row in rows if row.get("product_url", "").strip()]
 
 password = getpass.getpass("Enter your PostgreSQL password: ")
 
@@ -54,13 +80,26 @@ with psycopg.connect(
                 part_number TEXT,
                 price_vat_included NUMERIC(10, 2),
                 price_vat_excluded NUMERIC(10, 2),
+                price_status TEXT,
                 availability TEXT,
+                in_stock BOOLEAN,
+                dispatch_time TEXT,
+                low_stock_flag BOOLEAN,
                 category TEXT NOT NULL,
                 product_url TEXT NOT NULL UNIQUE
             )
         """)
 
-        # Replace this project's table contents with the latest CSV.
+        # Add new fields when the table already exists from an older run.
+        cursor.execute("""
+            ALTER TABLE products
+                ADD COLUMN IF NOT EXISTS price_status TEXT,
+                ADD COLUMN IF NOT EXISTS in_stock BOOLEAN,
+                ADD COLUMN IF NOT EXISTS dispatch_time TEXT,
+                ADD COLUMN IF NOT EXISTS low_stock_flag BOOLEAN
+        """)
+
+        # Replace this project's table contents with the latest cleaned CSV.
         cursor.execute("DELETE FROM products")
 
         cursor.executemany(
@@ -70,20 +109,28 @@ with psycopg.connect(
                 part_number,
                 price_vat_included,
                 price_vat_excluded,
+                price_status,
                 availability,
+                in_stock,
+                dispatch_time,
+                low_stock_flag,
                 category,
                 product_url
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             [
                 (
-                    row["product_name"].strip(),
-                    row["part_number"].strip() or None,
-                    price_or_none(row["price_vat_included"]),
-                    price_or_none(row["price_vat_excluded"]),
-                    row["availability"].strip() or None,
-                    row["category"].strip(),
+                    (row.get("product_name") or "").strip() or "Unknown",
+                    (row.get("part_number") or "").strip() or None,
+                    price_or_none(row.get("price_vat_included")),
+                    price_or_none(row.get("price_vat_excluded")),
+                    (row.get("price_status") or "").strip() or None,
+                    (row.get("availability") or "").strip() or None,
+                    flag_or_none(row.get("in_stock")),
+                    (row.get("dispatch_time") or "").strip() or None,
+                    flag_or_none(row.get("low_stock_flag")),
+                    (row.get("category") or "").strip() or "Unknown",
                     row["product_url"].strip(),
                 )
                 for row in rows
@@ -93,7 +140,7 @@ with psycopg.connect(
         cursor.execute("SELECT COUNT(*) FROM products")
         database_count = cursor.fetchone()[0]
 
-        print("CSV rows:", len(rows))
+        print("CSV rows loaded:", len(rows))
         print("Rows now in PostgreSQL:", database_count)
         print("Database: vehicle_parts")
         print("Table: products")
