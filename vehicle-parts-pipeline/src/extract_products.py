@@ -1,11 +1,14 @@
 import asyncio
 import csv
 import re
+import json
 from pathlib import Path
 from urllib.parse import urlparse
 
 from bs4 import BeautifulSoup
 from playwright.async_api import async_playwright
+
+
 
 
 def load_categories():
@@ -22,7 +25,6 @@ output_folder = project_folder / "data" / "processed"
 output_folder.mkdir(parents=True, exist_ok=True)
 csv_file = output_folder / "partsforcars_products.csv"
 category_file = project_folder / "data" / "raw" / "category_urls.json"
-
 
 
 def clean_text(element):
@@ -102,7 +104,7 @@ async def main():
     seen_urls = set()
     categories = load_categories()
     print("Categories to process:", len(categories))
-
+        
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(
             channel="msedge",
@@ -113,7 +115,7 @@ async def main():
         for category in categories:
             category_url = category["category_url"]
             category_name = category["category_name"]
-            
+        
             try:
                 response = await page.goto(
                     category_url,
@@ -191,7 +193,7 @@ async def main():
                         "price_vat_included": price_included,
                         "price_vat_excluded": price_excluded,
                         "availability": availability,
-                        "category": get_category(category_url),
+                        "category": category_name,
                         "product_url": product_url,
                     })
 
