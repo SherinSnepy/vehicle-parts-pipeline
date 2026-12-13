@@ -18,12 +18,11 @@ password = getpass.getpass("Enter your PostgreSQL password: ")
 
 try:
     with psycopg.connect(
-        host="localhost",
-        port=5432,
+        host="127.0.0.1",
+        port=5433,
         dbname="vehicle_parts",
-        user="postgres",
+        user="vehicle_app",
         password=password,
-        connect_timeout=10,
     ) as connection:
         result = connection.execute(
             "SELECT current_database(), version();"
