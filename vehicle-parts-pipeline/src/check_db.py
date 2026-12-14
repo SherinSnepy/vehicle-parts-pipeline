@@ -16,6 +16,8 @@ import psycopg
 
 password = getpass.getpass("Enter your PostgreSQL password: ")
 
+# AI-generated code: Establish a PostgreSQL database connection
+
 try:
     with psycopg.connect(
         host="127.0.0.1",
