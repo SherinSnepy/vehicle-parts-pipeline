@@ -1,6 +1,6 @@
 # Vehicle Parts Data Acquisition and Preprocessing Pipeline
 
-This Python project collects vehicle parts listings from PartsforCars in Ireland and prepares them for queries in PostgreSQL. The collection and cleaning scripts run on Windows. The database runs on an Ubuntu VM in Azure.
+This Python project collects vehicle parts listings from [PartsforCars](https://partsforcars.ie/) in Ireland and prepares them for queries in PostgreSQL. The collection and cleaning scripts run on Windows. The database runs on an Ubuntu VM in Azure.
 
 The saved project snapshot contains **92 discovered category URLs** and **1,141 cleaned product rows**. 
 
