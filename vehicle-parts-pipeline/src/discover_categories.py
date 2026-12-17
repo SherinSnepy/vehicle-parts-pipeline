@@ -24,6 +24,8 @@ EXCLUDED_PATHS = {
     "checkout",
 }
 
+# AI Acknowledgement: This section was initially generated using
+# ChatGPT and subsequently modified by the author.
 
 async def main():
     async with async_playwright() as playwright:
