@@ -9,7 +9,8 @@ from bs4 import BeautifulSoup
 from playwright.async_api import async_playwright
 
 
-
+# AI Acknowledgement: ChatGPT was used to assist in developing
+# the extract_products function and its data extraction logic.
 
 def load_categories():
     if not category_file.exists():
