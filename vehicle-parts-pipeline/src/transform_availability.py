@@ -2,6 +2,11 @@ import csv
 import re
 from pathlib import Path
 
+# AI Usage Declaration:
+# The original concept, design, and proposed solution are my own.
+# Generative AI was used to translate my ideas and logic into
+# Python code and assist with its implementation.
+# I have reviewed and understood the functionality of the code.
 
 PROJECT_FOLDER = Path(__file__).resolve().parent.parent
 
