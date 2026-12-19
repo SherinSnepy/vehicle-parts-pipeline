@@ -4,7 +4,7 @@ import os
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-
+# AI was used as a coding assistant
 # Help Windows find PostgreSQL's client library.
 POSTGRES_BIN = Path(r"C:\Program Files\PostgreSQL\18\bin")
 
