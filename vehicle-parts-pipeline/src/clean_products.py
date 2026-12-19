@@ -3,6 +3,11 @@ import re
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+# AI Usage Declaration:
+# The concept, problem-solving approach, and underlying logic
+# were developed by me. AI tools were used to
+# assist with code implementation, syntax, and debugging.
+# I have reviewed and understood the implemented code.
 
 PROJECT_FOLDER = Path(__file__).resolve().parent.parent
 PROCESSED_FOLDER = PROJECT_FOLDER / "data" / "processed"
