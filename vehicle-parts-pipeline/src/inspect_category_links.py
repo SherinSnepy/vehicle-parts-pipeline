@@ -1,3 +1,6 @@
+# AI was used as a coding assistant to implement my original
+# ideas and problem-solving approach.
+
 import asyncio
 from bs4 import BeautifulSoup
 from playwright.async_api import async_playwright
